@@ -234,10 +234,10 @@ export function buildCampusScene(
   groundGroup.add(entryDrive);
 
   const mainPlazaRoad = new THREE.Mesh(
-    regGeo(new THREE.BoxGeometry(103, 0.08, 5.8)),
+    regGeo(new THREE.BoxGeometry(103, 0.08, 5.0)),
     materials.drivewayAsphalt
   );
-  mainPlazaRoad.position.set(-9.5, 0.04, -5.5);
+  mainPlazaRoad.position.set(-9.5, 0.04, -4.5);
   mainPlazaRoad.receiveShadow = true;
   groundGroup.add(mainPlazaRoad);
 
@@ -564,10 +564,6 @@ export function buildCampusScene(
     bulb.position.set(0, 3.35, bz);
     smallGateGroup.add(bulb);
   });
-  const sgLight = new THREE.PointLight(0xffdf9a, 0, 14, 1.6);
-  sgLight.position.set(0, 3.1, -3.9);
-  smallGateGroup.add(sgLight);
-  nightRig.canteenLights.push(sgLight);
 
   addShadow(smallGateGroup);
   tagLandmark(smallGateGroup, 'small-gate');
@@ -761,12 +757,6 @@ export function buildCampusScene(
     globe.position.set(0, 3.05, lz);
     adminGroup.add(cord, globe);
   });
-  [-3.5, 3.5].forEach((lz) => {
-    const adLight = new THREE.PointLight(0xfff1c9, 0, 22, 1.5);
-    adLight.position.set(0, 3.1, lz);
-    adminGroup.add(adLight);
-    nightRig.canteenLights.push(adLight);
-  });
 
   // Overhanging Roof Oriented Along Z + West Entrance Porch & Signs
   const adSoffit = new THREE.Mesh(regGeo(new THREE.BoxGeometry(9.2, 0.18, 15.8)), materials.woodWarm);
@@ -825,7 +815,8 @@ export function buildCampusScene(
     z: number,
     width: number,
     floors: number,
-    withRoofStainlessSign: boolean
+    withRoofStainlessSign: boolean,
+    withMarbleBenches = false
   ) => {
     const bg = new THREE.Group();
     bg.position.set(x, 0, z);
@@ -903,17 +894,295 @@ export function buildCampusScene(
     corridorFascia.position.set(0, 0.5 + mbH + 0.12, mbD / 2 + corridorD + 0.18);
     bg.add(corridorEave, corridorFascia);
 
-    // Front corridor columns along outer balcony edge + wall pilasters
-    const colCount = Math.max(4, Math.floor(width / 4.2));
+    // Front corridor columns along outer balcony edge + wall pilasters (always odd count so x=0 is open for central entrance)
+    const rawColCount = Math.max(4, Math.floor(width / 4.2));
+    const colCount = rawColCount % 2 === 0 ? rawColCount + 1 : rawColCount;
     const pillarGeoMB = regGeo(new THREE.BoxGeometry(0.46, mbH, 0.46));
     const wallPilasterGeo = regGeo(new THREE.BoxGeometry(0.42, mbH, 0.36));
+    const colXs: number[] = [];
     for (let i = 0; i <= colCount; i++) {
       const px = -width / 2 + 1.0 + (i * (width - 2.0)) / colCount;
+      colXs.push(px);
       const pOuter = new THREE.Mesh(pillarGeoMB, materials.buildingAccentOrange);
       pOuter.position.set(px, 0.5 + mbH / 2, mbD / 2 + corridorD - 0.14);
       const pWall = new THREE.Mesh(wallPilasterGeo, materials.buildingAccentOrange);
       pWall.position.set(px, 0.5 + mbH / 2, mbD / 2 + 0.12);
       bg.add(pOuter, pWall);
+    }
+
+    // Long Continuous 1st-Floor Canopy Awning (กันสาดชั้น 1 แนวยาว)
+    const canopyBackZ = mbD / 2 + corridorD - 0.05;
+    const canopy1D = 2.45;
+    const canopy1Tilt = 0.18;
+    const canopy1AttachY = 0.5 + flH - 0.18; // 3.92
+    const canopy1FrontZ = canopyBackZ + canopy1D * Math.cos(canopy1Tilt);
+    const canopy1FrontY = canopy1AttachY - canopy1D * Math.sin(canopy1Tilt);
+    const canopy1CenterZ = (canopyBackZ + canopy1FrontZ) / 2;
+    const canopy1CenterY = (canopy1AttachY + canopy1FrontY) / 2;
+    const canopyPostZ = canopy1FrontZ - 0.24;
+
+    const canopyWalk = new THREE.Mesh(
+      regGeo(new THREE.BoxGeometry(width + 1.0, 0.2, canopy1D + 0.12)),
+      materials.sidewalkTile
+    );
+    canopyWalk.position.set(0, 0.1, canopy1CenterZ + 0.04);
+    bg.add(canopyWalk);
+
+    const canopy1Sheet = new THREE.Mesh(
+      regGeo(new THREE.BoxGeometry(width + 1.0, 0.14, canopy1D)),
+      materials.roofRoyalBlue
+    );
+    canopy1Sheet.position.set(0, canopy1CenterY, canopy1CenterZ);
+    canopy1Sheet.rotation.x = canopy1Tilt;
+    bg.add(canopy1Sheet);
+
+    const canopy1Fascia = new THREE.Mesh(
+      regGeo(new THREE.BoxGeometry(width + 1.06, 0.22, 0.1)),
+      materials.whiteTrim
+    );
+    canopy1Fascia.position.set(0, canopy1FrontY - 0.04, canopy1FrontZ);
+    bg.add(canopy1Fascia);
+
+    const canopy1Ledger = new THREE.Mesh(
+      regGeo(new THREE.BoxGeometry(width + 0.6, 0.18, 0.16)),
+      materials.darkSteel
+    );
+    canopy1Ledger.position.set(0, canopy1AttachY - 0.14, canopyBackZ);
+    bg.add(canopy1Ledger);
+
+    const canopy1Purlin = new THREE.Mesh(
+      regGeo(new THREE.BoxGeometry(width + 0.6, 0.16, 0.14)),
+      materials.darkSteel
+    );
+    canopy1Purlin.position.set(0, canopy1FrontY - 0.08, canopyPostZ);
+    bg.add(canopy1Purlin);
+
+    // Cantilevered Steel Beams & Diagonal Knee-Brace Struts (ใช้คานยื่นแทนเสากันสาด)
+    const canopy1RafterGeo = regGeo(new THREE.BoxGeometry(0.14, 0.16, canopy1D - 0.06));
+    const braceDZ = 1.78;
+    const braceDY = 0.56;
+    const braceLen = Math.hypot(braceDZ, braceDY);
+    const braceAngle = Math.atan2(braceDY, braceDZ);
+    const canopy1BraceGeo = regGeo(new THREE.BoxGeometry(0.11, 0.13, braceLen));
+    const canopyCollarGeo = regGeo(new THREE.BoxGeometry(0.54, 0.24, 0.18));
+    const canopyBulbGeo = regGeo(new THREE.SphereGeometry(0.14, 8, 8));
+    colXs.forEach((px, idx) => {
+      // Main cantilevered steel rafter beam projecting from the column under the awning sheet
+      const rafter = new THREE.Mesh(canopy1RafterGeo, materials.darkSteel);
+      rafter.position.set(px, canopy1CenterY - 0.11, canopy1CenterZ);
+      rafter.rotation.x = canopy1Tilt;
+      bg.add(rafter);
+
+      // Diagonal cantilever support beam anchored into the building column
+      const brace = new THREE.Mesh(canopy1BraceGeo, materials.darkSteel);
+      brace.position.set(px, canopy1AttachY - 0.92 + braceDY / 2, canopyBackZ + braceDZ / 2);
+      brace.rotation.x = -braceAngle;
+      bg.add(brace);
+
+      // Steel anchor collar bracket on the building column
+      const collar = new THREE.Mesh(canopyCollarGeo, materials.darkSteel);
+      collar.position.set(px, canopy1AttachY - 0.92, canopyBackZ - 0.02);
+      bg.add(collar);
+
+      if (idx % 2 === 0 && idx > 0 && idx < colXs.length - 1) {
+        const bulb = new THREE.Mesh(canopyBulbGeo, materials.lampBulbGlow);
+        bulb.position.set(px, canopy1CenterY - 0.1, canopy1CenterZ);
+        bg.add(bulb);
+      }
+    });
+
+    // Marble Bench Table Sets (ชุดโต๊ะม้าหินอ่อน) spaced evenly under the 1st-floor awning
+    if (withMarbleBenches) {
+      const marbleTopMat = regMat(
+        new THREE.MeshStandardMaterial({
+          color: 0xf5f5f4,
+          roughness: 0.24,
+          metalness: 0.08,
+        })
+      );
+      const marbleBaseMat = regMat(
+        new THREE.MeshStandardMaterial({
+          color: 0x9ca3af,
+          roughness: 0.42,
+          metalness: 0.05,
+        })
+      );
+      const mTableTopGeo = regGeo(new THREE.BoxGeometry(1.52, 0.08, 0.72));
+      const mTableRimGeo = regGeo(new THREE.BoxGeometry(1.58, 0.045, 0.78));
+      const mTableLegGeo = regGeo(new THREE.BoxGeometry(0.14, 0.62, 0.46));
+      const mTableFootGeo = regGeo(new THREE.BoxGeometry(0.24, 0.06, 0.58));
+      const mSeatGeo = regGeo(new THREE.BoxGeometry(1.42, 0.07, 0.32));
+      const mSeatRimGeo = regGeo(new THREE.BoxGeometry(1.46, 0.04, 0.35));
+      const mSeatLegGeo = regGeo(new THREE.BoxGeometry(0.12, 0.38, 0.24));
+
+      const floorY = 0.2; // canopyWalk top surface
+      const benchCenterZ = canopy1CenterZ;
+      for (let i = 0; i < colXs.length - 1; i++) {
+        const bayX = (colXs[i] + colXs[i + 1]) / 2;
+        if (Math.abs(bayX) < 2.2) continue; // Keep central entrance stairs clear
+
+        const mSet = new THREE.Group();
+        mSet.position.set(bayX, floorY, benchCenterZ);
+
+        const tTop = new THREE.Mesh(mTableTopGeo, marbleTopMat);
+        tTop.position.set(0, 0.68, 0);
+        const tRim = new THREE.Mesh(mTableRimGeo, marbleBaseMat);
+        tRim.position.set(0, 0.635, 0);
+        mSet.add(tTop, tRim);
+
+        [-0.48, 0.48].forEach((lx) => {
+          const leg = new THREE.Mesh(mTableLegGeo, marbleBaseMat);
+          leg.position.set(lx, 0.31, 0);
+          const foot = new THREE.Mesh(mTableFootGeo, marbleTopMat);
+          foot.position.set(lx, 0.03, 0);
+          mSet.add(leg, foot);
+        });
+
+        [-0.6, 0.6].forEach((bz) => {
+          const seat = new THREE.Mesh(mSeatGeo, marbleTopMat);
+          seat.position.set(0, 0.405, bz);
+          const sRim = new THREE.Mesh(mSeatRimGeo, marbleBaseMat);
+          sRim.position.set(0, 0.36, bz);
+          mSet.add(seat, sRim);
+          [-0.46, 0.46].forEach((lx) => {
+            const sLeg = new THREE.Mesh(mSeatLegGeo, marbleBaseMat);
+            sLeg.position.set(lx, 0.19, bz);
+            mSet.add(sLeg);
+          });
+        });
+
+        bg.add(mSet);
+      }
+    }
+
+    // Central Ground Entrance with Raised Landing, Wide Stairs, Handrails & Gable Hood (ทางเข้าตรงกลางพร้อมบันได)
+    const stairW = 2.8;
+    const landingD = 1.6;
+    const landingZ = mbD / 2 + corridorD + landingD / 2; // 6.9 + 0.8 = 7.7
+    const entranceLanding = new THREE.Mesh(
+      regGeo(new THREE.BoxGeometry(stairW + 0.56, 0.48, landingD + 0.1)),
+      materials.sidewalkTile
+    );
+    entranceLanding.position.set(0, 0.24, landingZ - 0.05);
+    bg.add(entranceLanding);
+
+    const stepHeights = [0.37, 0.26, 0.15];
+    stepHeights.forEach((topH, sIdx) => {
+      const sz = mbD / 2 + corridorD + landingD + 0.18 + sIdx * 0.34;
+      const stepBase = new THREE.Mesh(
+        regGeo(new THREE.BoxGeometry(stairW, topH - 0.04, 0.36)),
+        materials.concreteSlab
+      );
+      stepBase.position.set(0, (topH - 0.04) / 2, sz);
+      const stepTread = new THREE.Mesh(
+        regGeo(new THREE.BoxGeometry(stairW + 0.06, 0.05, 0.38)),
+        materials.whiteTrim
+      );
+      stepTread.position.set(0, topH - 0.025, sz);
+      bg.add(stepBase, stepTread);
+    });
+
+    // Stepped cheek walls & dark-steel handrails flanking the central staircase
+    const cheekX = stairW / 2 + 0.12;
+    [-cheekX, cheekX].forEach((cx) => {
+      const cheek = new THREE.Mesh(
+        regGeo(new THREE.BoxGeometry(0.18, 0.62, landingD + 1.15)),
+        materials.creamWall
+      );
+      cheek.position.set(cx, 0.31, landingZ + 0.45);
+      const cheekCap = new THREE.Mesh(
+        regGeo(new THREE.BoxGeometry(0.24, 0.08, landingD + 1.2)),
+        materials.buildingAccentOrange
+      );
+      cheekCap.position.set(cx, 0.64, landingZ + 0.45);
+      const railTop = new THREE.Mesh(
+        regGeo(new THREE.BoxGeometry(0.06, 0.06, 1.38)),
+        materials.darkSteel
+      );
+      railTop.position.set(cx, 0.92, mbD / 2 + corridorD + landingD + 0.44);
+      railTop.rotation.x = 0.28;
+      const postHi = new THREE.Mesh(regGeo(new THREE.BoxGeometry(0.06, 0.46, 0.06)), materials.darkSteel);
+      postHi.position.set(cx, 0.88, mbD / 2 + corridorD + landingD - 0.12);
+      const postLo = new THREE.Mesh(regGeo(new THREE.BoxGeometry(0.06, 0.48, 0.06)), materials.darkSteel);
+      postLo.position.set(cx, 0.52, mbD / 2 + corridorD + landingD + 1.02);
+      bg.add(cheek, cheekCap, railTop, postHi, postLo);
+    });
+
+    // Raised entrance gable pediment on top of the long awning directly over the central stairs
+    const entryHoodGable = new THREE.Mesh(
+      regGeo(createGableRoofGeometry(4.4, 2.55, 1.15)),
+      materials.roofRoyalBlue
+    );
+    entryHoodGable.position.set(0, canopy1FrontY + 0.04, canopy1CenterZ + 0.35);
+    const entryHoodTrim = new THREE.Mesh(
+      regGeo(createGableRoofGeometry(4.56, 0.16, 1.2)),
+      materials.whiteTrim
+    );
+    entryHoodTrim.position.set(0, canopy1FrontY + 0.04, canopy1FrontZ + 0.32);
+    const entryHoodRidge = new THREE.Mesh(
+      regGeo(new THREE.BoxGeometry(0.24, 0.14, 2.62)),
+      materials.goldAccent
+    );
+    entryHoodRidge.position.set(0, canopy1FrontY + 1.22, canopy1CenterZ + 0.35);
+    bg.add(entryHoodGable, entryHoodTrim, entryHoodRidge);
+
+    // Central ground-floor double entrance doorway frame & glass/wood doors
+    const entryDoorZ = withRoofStainlessSign ? mbD / 2 + 0.69 : mbD / 2 + 0.18;
+    const entryFrame = new THREE.Mesh(
+      regGeo(new THREE.BoxGeometry(3.4, 2.95, withRoofStainlessSign ? 0.18 : 0.36)),
+      materials.whiteTrim
+    );
+    entryFrame.position.set(0, 0.5 + 1.475, entryDoorZ);
+    const entryLintel = new THREE.Mesh(
+      regGeo(new THREE.BoxGeometry(3.68, 0.24, withRoofStainlessSign ? 0.28 : 0.44)),
+      materials.roofRoyalBlue
+    );
+    entryLintel.position.set(0, 0.5 + 2.92, entryDoorZ + 0.04);
+    const entryDoorMat = materials.woodWarm;
+    [-0.64, 0.64].forEach((dx) => {
+      const dLeaf = new THREE.Mesh(regGeo(new THREE.BoxGeometry(1.16, 2.12, 0.12)), entryDoorMat);
+      dLeaf.position.set(dx, 0.5 + 1.06, entryDoorZ + (withRoofStainlessSign ? 0.08 : 0.18));
+      const dGlass = new THREE.Mesh(regGeo(new THREE.BoxGeometry(0.76, 0.95, 0.06)), materials.windowWarmA);
+      dGlass.position.set(dx, 0.5 + 1.42, entryDoorZ + (withRoofStainlessSign ? 0.12 : 0.22));
+      const dHandle = new THREE.Mesh(regGeo(new THREE.BoxGeometry(0.06, 0.32, 0.08)), materials.goldAccent);
+      dHandle.position.set(dx > 0 ? dx - 0.42 : dx + 0.42, 0.5 + 1.02, entryDoorZ + (withRoofStainlessSign ? 0.14 : 0.24));
+      bg.add(dLeaf, dGlass, dHandle);
+    });
+    const entryTransom = new THREE.Mesh(
+      regGeo(new THREE.BoxGeometry(2.5, 0.46, 0.1)),
+      materials.windowWarmA
+    );
+    entryTransom.position.set(0, 0.5 + 2.48, entryDoorZ + (withRoofStainlessSign ? 0.08 : 0.18));
+    bg.add(entryFrame, entryLintel, entryTransom);
+
+    // Upper-Floor Sloped Rain Awnings along Balcony Fronts (กันสาดชั้น 2 ขึ้นไป)
+    const upperAwningD = 1.12;
+    const upperAwningTilt = 0.26;
+    const upperFrontZ = canopyBackZ + upperAwningD * Math.cos(upperAwningTilt);
+    const upperCenterZ = (canopyBackZ + upperFrontZ) / 2;
+    const upperAwningSheetGeo = regGeo(new THREE.BoxGeometry(width + 0.65, 0.11, upperAwningD));
+    const upperAwningFasciaGeo = regGeo(new THREE.BoxGeometry(width + 0.7, 0.14, 0.08));
+    const upperBracketGeo = regGeo(new THREE.BoxGeometry(0.06, 0.06, 0.85));
+
+    for (let fl = 2; fl < floors; fl++) {
+      const ly = 0.5 + fl * flH;
+      const attachY = ly - 0.14;
+      const frontY = attachY - upperAwningD * Math.sin(upperAwningTilt);
+      const centerY = (attachY + frontY) / 2;
+
+      const uSheet = new THREE.Mesh(upperAwningSheetGeo, materials.roofRoyalBlue);
+      uSheet.position.set(0, centerY, upperCenterZ);
+      uSheet.rotation.x = upperAwningTilt;
+      const uFascia = new THREE.Mesh(upperAwningFasciaGeo, materials.whiteTrim);
+      uFascia.position.set(0, frontY - 0.02, upperFrontZ);
+      bg.add(uSheet, uFascia);
+
+      colXs.forEach((px) => {
+        const br = new THREE.Mesh(upperBracketGeo, materials.darkSteel);
+        br.position.set(px, attachY - 0.24, canopyBackZ + 0.36);
+        br.rotation.x = -0.32;
+        bg.add(br);
+      });
     }
 
     const roofPeak = withRoofStainlessSign ? 4.1 : 3.7;
@@ -940,13 +1209,16 @@ export function buildCampusScene(
       const dy = 0.5 + fl * flH + 1.08;
       for (let c = 0; c < winCols; c++) {
         const wx = -((winCols - 1) * 3.4) / 2 + c * 3.4;
-        if (withRoofStainlessSign && Math.abs(wx) < 2.8) continue;
+        const skipFrontForCenter = (withRoofStainlessSign && Math.abs(wx) < 2.8) || (fl === 0 && Math.abs(wx) < 2.2);
         const wMat = (fl + c) % 3 === 0 ? materials.windowWarmB : materials.windowWarmA;
-        const winF = new THREE.Mesh(winGeoMB, wMat);
-        winF.position.set(wx, wy, mbD / 2 + 0.05);
-        bg.add(winF);
+        if (!skipFrontForCenter) {
+          const winF = new THREE.Mesh(winGeoMB, wMat);
+          winF.position.set(wx, wy, mbD / 2 + 0.05);
+          bg.add(winF);
+        }
 
-        if (c % 2 === 0 && Math.abs(wx + 1.65) > 2.2) {
+        const skipDoorForCenter = Math.abs(wx + 1.55) <= 2.2 && (withRoofStainlessSign || fl === 0);
+        if (c % 2 === 0 && !skipDoorForCenter && Math.abs(wx + 1.65) > 2.2) {
           const doorF = new THREE.Mesh(doorGeoMB, materials.woodWarm);
           doorF.position.set(wx + 1.55, dy, mbD / 2 + 0.05);
           bg.add(doorF);
@@ -1061,21 +1333,13 @@ export function buildCampusScene(
       layerFront.position.set(0, 4.4, 0.44);
       roofSignGroup.add(layerBack, layerMid, layerFront);
 
-      const upLight = new THREE.PointLight(0xfff7d6, 0, 28, 1.45);
-      upLight.position.set(0, 1.5, 3.2);
-      roofSignGroup.add(upLight);
-      nightRig.buildingGlowLights.push(upLight);
-
       bg.add(roofSignGroup);
     }
 
-    const glowOffsets = width > 34 ? [-width * 0.25, width * 0.25] : [0];
-    glowOffsets.forEach((gx) => {
-      const bLight = new THREE.PointLight(0xffd27d, 0, 26, 1.75);
-      bLight.position.set(gx, mbH * 0.45, mbD / 2 + 3.5);
-      bg.add(bLight);
-      nightRig.buildingGlowLights.push(bLight);
-    });
+    const bLight = new THREE.PointLight(0xffd27d, 0, 36, 1.65);
+    bLight.position.set(0, mbH * 0.45, mbD / 2 + 4.0);
+    bg.add(bLight);
+    nightRig.buildingGlowLights.push(bLight);
 
     addShadow(bg);
     tagLandmark(bg, landmarkId);
@@ -1085,20 +1349,70 @@ export function buildCampusScene(
 
   createAcademicWing('main-building-4f', -5.8, -18.5, 26, 5, true);
   createAcademicWing('wing-4f-left', -35.3, -18.5, 30, 4, false);
-  createAcademicWing('wing-4f-right', 23.7, -18.5, 30, 4, false);
+  createAcademicWing('wing-4f-right', 23.7, -18.5, 30, 4, false, true);
 
-  // Covered Skybridges connecting both building cores & front corridor balconies
+  // Covered Skybridges connecting both building cores, balconies & continuous awnings
   [-19.55, 7.95].forEach((bx) => {
     const bridge = new THREE.Group();
     bridge.position.set(bx, 0, -18.5);
+    const bridgeCanopyBackZ = 4.75 + 2.15 - 0.05;
+    const bridgeCanopy1D = 2.45;
+    const bridgeCanopy1Tilt = 0.18;
+    const bridgeAttach1Y = 0.5 + 3.6 - 0.18;
+    const bridgeFront1Z = bridgeCanopyBackZ + bridgeCanopy1D * Math.cos(bridgeCanopy1Tilt);
+    const bridgeFront1Y = bridgeAttach1Y - bridgeCanopy1D * Math.sin(bridgeCanopy1Tilt);
+    const bridgeWalk = new THREE.Mesh(
+      regGeo(new THREE.BoxGeometry(2.0, 0.2, bridgeCanopy1D + 0.12)),
+      materials.sidewalkTile
+    );
+    bridgeWalk.position.set(0, 0.1, (bridgeCanopyBackZ + bridgeFront1Z) / 2 + 0.04);
+    const bridgeAwning1 = new THREE.Mesh(
+      regGeo(new THREE.BoxGeometry(2.05, 0.14, bridgeCanopy1D)),
+      materials.roofRoyalBlue
+    );
+    bridgeAwning1.position.set(0, (bridgeAttach1Y + bridgeFront1Y) / 2, (bridgeCanopyBackZ + bridgeFront1Z) / 2);
+    bridgeAwning1.rotation.x = bridgeCanopy1Tilt;
+    const bridgeFascia1 = new THREE.Mesh(
+      regGeo(new THREE.BoxGeometry(2.05, 0.22, 0.1)),
+      materials.whiteTrim
+    );
+    bridgeFascia1.position.set(0, bridgeFront1Y - 0.04, bridgeFront1Z);
+    const bridgePurlin1 = new THREE.Mesh(
+      regGeo(new THREE.BoxGeometry(2.05, 0.14, 0.14)),
+      materials.darkSteel
+    );
+    bridgePurlin1.position.set(0, bridgeFront1Y - 0.04, bridgeFront1Z - 0.24);
+    bridge.add(bridgeWalk, bridgeAwning1, bridgeFascia1, bridgePurlin1);
+
     for (let fl = 1; fl <= 3; fl++) {
+      const ly = 0.5 + fl * 3.6;
       const deck = new THREE.Mesh(regGeo(new THREE.BoxGeometry(1.8, 0.3, 4.2)), materials.whiteTrim);
-      deck.position.y = 0.5 + fl * 3.6;
+      deck.position.y = ly;
       const frontDeck = new THREE.Mesh(regGeo(new THREE.BoxGeometry(1.8, 0.24, 2.15)), materials.concreteSlab);
-      frontDeck.position.set(0, 0.5 + fl * 3.6, 4.75 + 1.075);
+      frontDeck.position.set(0, ly, 4.75 + 1.075);
       const frontRail = new THREE.Mesh(regGeo(new THREE.BoxGeometry(1.8, 0.68, 0.16)), materials.creamWall);
-      frontRail.position.set(0, 0.5 + fl * 3.6 + 0.46, 4.75 + 2.05);
+      frontRail.position.set(0, ly + 0.46, 4.75 + 2.05);
       bridge.add(deck, frontDeck, frontRail);
+
+      if (fl >= 2) {
+        const uD = 1.12;
+        const uTilt = 0.26;
+        const uAttachY = ly - 0.14;
+        const uFrontZ = bridgeCanopyBackZ + uD * Math.cos(uTilt);
+        const uFrontY = uAttachY - uD * Math.sin(uTilt);
+        const uSheet = new THREE.Mesh(
+          regGeo(new THREE.BoxGeometry(2.0, 0.11, uD)),
+          materials.roofRoyalBlue
+        );
+        uSheet.position.set(0, (uAttachY + uFrontY) / 2, (bridgeCanopyBackZ + uFrontZ) / 2);
+        uSheet.rotation.x = uTilt;
+        const uFascia = new THREE.Mesh(
+          regGeo(new THREE.BoxGeometry(2.0, 0.14, 0.08)),
+          materials.whiteTrim
+        );
+        uFascia.position.set(0, uFrontY - 0.02, uFrontZ);
+        bridge.add(uSheet, uFascia);
+      }
     }
     const bridgeRoof = new THREE.Mesh(regGeo(new THREE.BoxGeometry(2.0, 0.35, 7.2)), materials.roofRoyalBlue);
     bridgeRoof.position.set(0, 0.5 + 14.5, 1.2);
@@ -1176,11 +1490,6 @@ export function buildCampusScene(
     });
     const door = new THREE.Mesh(regGeo(new THREE.BoxGeometry(1.5, 2.3, 0.2)), materials.woodWarm);
     door.position.set(0, 1.55, d / 2 + 0.06);
-
-    const sLight = new THREE.PointLight(0xffd27d, 0, 18, 1.7);
-    sLight.position.set(0, 3.0, d / 2 + 2.0);
-    ug.add(sLight);
-    nightRig.buildingGlowLights.push(sLight);
 
     ug.add(base, body, roof, door);
     return ug;
@@ -1269,11 +1578,6 @@ export function buildCampusScene(
       indGroup.add(wE, wW);
     }
   });
-
-  const indLight = new THREE.PointLight(0xdbeafe, 0, 24, 1.65);
-  indLight.position.set(indW / 2 + 2.5, 3.8, 0);
-  indGroup.add(indLight);
-  nightRig.buildingGlowLights.push(indLight);
 
   // Covered side corridor walkway along East (+X) workshop entrance side (ระเบียงทางเดินหน้าห้อง)
   const indPorchD = 1.85;
@@ -1551,11 +1855,11 @@ export function buildCampusScene(
     const bulb = new THREE.Mesh(dBulbGeo, materials.floodlightGlow);
     bulb.position.set(0, 11.4, lz);
     domeGroup.add(bulb);
-    const dLight = new THREE.PointLight(0xffe8b0, 0, 28, 1.6);
-    dLight.position.set(0, 10.7, lz);
-    domeGroup.add(dLight);
-    nightRig.domeLights.push(dLight);
   });
+  const dLight = new THREE.PointLight(0xffe8b0, 0, 38, 1.5);
+  dLight.position.set(0, 10.7, 0);
+  domeGroup.add(dLight);
+  nightRig.domeLights.push(dLight);
 
   // 4 Grandstands along the Road-Facing Side of the Dome (เพิ่มสแตนข้างโดม ฝั่งถนน 4 สแตน)
   // Note: inside domeGroup (rotation.y = +PI/2), local -X points toward +Z (road side!)
@@ -1701,17 +2005,88 @@ export function buildCampusScene(
     spot.position.set(1.3, 7.1, sz);
     stageGroup.add(spot);
   });
-  [-2.2, 2.2].forEach((lz) => {
-    const sLight = new THREE.PointLight(0xfff0c2, 0, 20, 1.65);
-    sLight.position.set(1.6, 6.2, lz);
-    stageGroup.add(sLight);
-    nightRig.stageLights.push(sLight);
-  });
+  const sLight = new THREE.PointLight(0xfff0c2, 0, 28, 1.55);
+  sLight.position.set(1.6, 6.2, 0);
+  stageGroup.add(sLight);
+  nightRig.stageLights.push(sLight);
 
   addShadow(stageGroup);
   tagLandmark(stageGroup, 'dome-stage');
   clickableTargets.push(stageGroup);
   root.add(stageGroup);
+
+  // Small Sound & LED Control Booth right beside the LED Stage (ป้อมเล็กๆ ข้างเวทีจอ LED)
+  const boothGroup = new THREE.Group();
+  boothGroup.position.set(34.8, 0, 0.2);
+  addContactShadow(boothGroup, 4.0, 4.0, 0.03);
+
+  const btBase = new THREE.Mesh(regGeo(new THREE.BoxGeometry(3.2, 0.24, 3.2)), materials.concreteSlab);
+  btBase.position.y = 0.12;
+  const btLower = new THREE.Mesh(regGeo(new THREE.BoxGeometry(2.6, 1.12, 2.6)), materials.buildingWallOrange);
+  btLower.position.y = 0.24 + 0.56;
+  const btUpperCore = new THREE.Mesh(regGeo(new THREE.BoxGeometry(2.56, 1.1, 2.56)), materials.creamWall);
+  btUpperCore.position.y = 0.24 + 1.12 + 0.55;
+  const btBand = new THREE.Mesh(regGeo(new THREE.BoxGeometry(2.68, 0.12, 2.68)), materials.whiteTrim);
+  btBand.position.y = 0.24 + 1.12;
+
+  // Observation glass windows facing the dome (-X) and stage (+Z)
+  const btWinMat = materials.windowCoolOffice;
+  const btWinStage = new THREE.Mesh(regGeo(new THREE.BoxGeometry(1.9, 0.82, 0.1)), btWinMat);
+  btWinStage.position.set(0, 1.88, 1.29);
+  const btWinDome = new THREE.Mesh(regGeo(new THREE.BoxGeometry(0.1, 0.82, 1.9)), btWinMat);
+  btWinDome.position.set(-1.29, 1.88, 0);
+  const btWinMullV = new THREE.Mesh(regGeo(new THREE.BoxGeometry(0.08, 0.86, 0.14)), materials.darkSteel);
+  btWinMullV.position.set(0, 1.88, 1.29);
+  const btWinMullD = new THREE.Mesh(regGeo(new THREE.BoxGeometry(0.14, 0.86, 0.08)), materials.darkSteel);
+  btWinMullD.position.set(-1.29, 1.88, 0);
+
+  // Small door on East (+X) side
+  const btDoor = new THREE.Mesh(regGeo(new THREE.BoxGeometry(0.1, 1.95, 0.92)), materials.roofRoyalBlue);
+  btDoor.position.set(1.31, 0.24 + 0.975, 0.25);
+  const btKnob = new THREE.Mesh(regGeo(new THREE.SphereGeometry(0.06, 8, 8)), materials.goldAccent);
+  btKnob.position.set(1.38, 1.16, -0.04);
+
+  // Tiny operator console shelf & mini glowing LED screen facing outward under stage window
+  const btShelf = new THREE.Mesh(regGeo(new THREE.BoxGeometry(1.8, 0.08, 0.42)), materials.darkSteel);
+  btShelf.position.set(0, 1.42, 1.46);
+  const btMiniLed = new THREE.Mesh(
+    regGeo(new THREE.PlaneGeometry(1.25, 0.62)),
+    ledScreenMat
+  );
+  btMiniLed.position.set(0, 2.92, 1.69);
+  const btMiniLedBack = new THREE.Mesh(regGeo(new THREE.BoxGeometry(1.38, 0.74, 0.1)), materials.darkSteel);
+  btMiniLedBack.position.set(0, 2.92, 1.63);
+
+  // Cantilevered royal-blue roof with crisp white fascia trim
+  const btRoof = new THREE.Mesh(regGeo(new THREE.BoxGeometry(3.45, 0.2, 3.45)), materials.roofRoyalBlue);
+  btRoof.position.set(0, 2.56, 0);
+  btRoof.rotation.x = 0.06;
+  const btFascia = new THREE.Mesh(regGeo(new THREE.BoxGeometry(3.52, 0.14, 3.52)), materials.whiteTrim);
+  btFascia.position.set(0, 2.48, 0);
+  btFascia.rotation.x = 0.06;
+
+  boothGroup.add(
+    btBase,
+    btLower,
+    btUpperCore,
+    btBand,
+    btWinStage,
+    btWinDome,
+    btWinMullV,
+    btWinMullD,
+    btDoor,
+    btKnob,
+    btShelf,
+    btMiniLedBack,
+    btMiniLed,
+    btRoof,
+    btFascia
+  );
+
+  addShadow(boothGroup);
+  tagLandmark(boothGroup, 'dome-stage');
+  clickableTargets.push(boothGroup);
+  root.add(boothGroup);
 
   // =========================================================================
   // 6. SMALLER BOXING RING RIGHT BESIDE STAGE (เวทีมวยอยู่ข้างเวที)
@@ -1782,10 +2157,6 @@ export function buildCampusScene(
   const ringBulb = new THREE.Mesh(regGeo(new THREE.CylinderGeometry(0.55, 0.75, 0.4, 8)), materials.floodlightGlow);
   ringBulb.position.y = 5.2;
   boxingGroup.add(ringBulb);
-  const bxLight = new THREE.PointLight(0xfff1c1, 0, 15, 1.7);
-  bxLight.position.set(0, 4.8, 0);
-  boxingGroup.add(bxLight);
-  nightRig.boxingLight = bxLight;
 
   addShadow(boxingGroup);
   tagLandmark(boxingGroup, 'boxing-ring');
@@ -1885,13 +2256,10 @@ export function buildCampusScene(
       bulb.position.set(lx, 3.55, 0);
       cg.add(bulb);
     });
-    const lightOffsets = width > 24 ? [-width * 0.22, width * 0.22] : [0];
-    lightOffsets.forEach((lx) => {
-      const cLight = new THREE.PointLight(0xffcf7a, 0, 24, 1.7);
-      cLight.position.set(lx, 3.4, 0.5);
-      cg.add(cLight);
-      nightRig.canteenLights.push(cLight);
-    });
+    const cLight = new THREE.PointLight(0xffcf7a, 0, 34, 1.6);
+    cLight.position.set(0, 3.4, 0.5);
+    cg.add(cLight);
+    nightRig.canteenLights.push(cLight);
 
     addShadow(cg);
     tagLandmark(cg, id);
@@ -1905,45 +2273,47 @@ export function buildCampusScene(
   createCanteen('canteen-left', -36.5, 26.8, 12.0, 11.8, materials.roofTeal, Math.PI);
 
   // =========================================================================
-  // 7B. RESTROOMS BESIDE 4-STORY BUILDING & CANTEEN (ย้ายห้องน้ำไปไว้ข้างตึก 4 ชั้น ข้างโรงอาหาร)
+  // 7B. RESTROOMS BESIDE BOTH 4-STORY BUILDINGS (ห้องน้ำข้างตึก 4 ชั้น ฝั่งขวาและฝั่งซ้าย)
   // =========================================================================
-  const restroomGroup = new THREE.Group();
-  restroomGroup.position.set(45.2, 0, -10.8);
-  addContactShadow(restroomGroup, 9.2, 6.6, 0.03);
+  const createStudentRestrooms = (landmarkId: string, rx: number, rz: number) => {
+    const rg = new THREE.Group();
+    rg.position.set(rx, 0, rz);
+    addContactShadow(rg, 9.2, 6.6, 0.03);
 
-  const rrBase = new THREE.Mesh(regGeo(new THREE.BoxGeometry(8.2, 0.35, 5.4)), materials.concreteSlab);
-  rrBase.position.y = 0.175;
-  const rrBody = new THREE.Mesh(regGeo(new THREE.BoxGeometry(7.6, 3.1, 4.8)), materials.buildingWallOrange);
-  rrBody.position.y = 0.35 + 1.55;
-  const rrRoof = new THREE.Mesh(
-    regGeo(createGableRoofGeometry(5.6, 8.4, 1.65)),
-    materials.roofRoyalBlue
-  );
-  rrRoof.rotation.y = Math.PI / 2;
-  rrRoof.position.y = 3.45;
-  restroomGroup.add(rrBase, rrBody, rrRoof);
+    const rrBase = new THREE.Mesh(regGeo(new THREE.BoxGeometry(8.2, 0.35, 5.4)), materials.concreteSlab);
+    rrBase.position.y = 0.175;
+    const rrBody = new THREE.Mesh(regGeo(new THREE.BoxGeometry(7.6, 3.1, 4.8)), materials.buildingWallOrange);
+    rrBody.position.y = 0.35 + 1.55;
+    const rrRoof = new THREE.Mesh(
+      regGeo(createGableRoofGeometry(5.6, 8.4, 1.65)),
+      materials.roofRoyalBlue
+    );
+    rrRoof.rotation.y = Math.PI / 2;
+    rrRoof.position.y = 3.45;
+    rg.add(rrBase, rrBody, rrRoof);
 
-  // Male (Blue) & Female (Coral) Doors + Ventilation Louver Slats facing front walkway (+Z toward canteen)
-  const rrDoorM = new THREE.Mesh(regGeo(new THREE.BoxGeometry(1.1, 2.1, 0.18)), materials.roofSkyBlue);
-  rrDoorM.position.set(-1.6, 1.4, 2.42);
-  const rrDoorF = new THREE.Mesh(regGeo(new THREE.BoxGeometry(1.1, 2.1, 0.18)), materials.roofCoral);
-  rrDoorF.position.set(1.6, 1.4, 2.42);
-  const rrLouver = new THREE.Mesh(regGeo(new THREE.BoxGeometry(5.8, 0.45, 0.16)), materials.darkSteel);
-  rrLouver.position.set(0, 2.95, 2.42);
-  // Washbasin counter outside
-  const rrSink = new THREE.Mesh(regGeo(new THREE.BoxGeometry(2.2, 0.85, 0.6)), materials.whiteTrim);
-  rrSink.position.set(0, 0.78, 2.65);
-  restroomGroup.add(rrDoorM, rrDoorF, rrLouver, rrSink);
+    // Male (Blue) & Female (Coral) Doors + Ventilation Louver Slats facing front walkway (+Z)
+    const rrDoorM = new THREE.Mesh(regGeo(new THREE.BoxGeometry(1.1, 2.1, 0.18)), materials.roofSkyBlue);
+    rrDoorM.position.set(-1.6, 1.4, 2.42);
+    const rrDoorF = new THREE.Mesh(regGeo(new THREE.BoxGeometry(1.1, 2.1, 0.18)), materials.roofCoral);
+    rrDoorF.position.set(1.6, 1.4, 2.42);
+    const rrLouver = new THREE.Mesh(regGeo(new THREE.BoxGeometry(5.8, 0.45, 0.16)), materials.darkSteel);
+    rrLouver.position.set(0, 2.95, 2.42);
+    // Washbasin counter outside
+    const rrSink = new THREE.Mesh(regGeo(new THREE.BoxGeometry(2.2, 0.85, 0.6)), materials.whiteTrim);
+    rrSink.position.set(0, 0.78, 2.65);
+    rg.add(rrDoorM, rrDoorF, rrLouver, rrSink);
 
-  const rrLight = new THREE.PointLight(0xffdf9a, 0, 16, 1.65);
-  rrLight.position.set(0, 2.9, 3.2);
-  restroomGroup.add(rrLight);
-  nightRig.canteenLights.push(rrLight);
+    addShadow(rg);
+    tagLandmark(rg, landmarkId);
+    clickableTargets.push(rg);
+    root.add(rg);
+  };
 
-  addShadow(restroomGroup);
-  tagLandmark(restroomGroup, 'restrooms');
-  clickableTargets.push(restroomGroup);
-  root.add(restroomGroup);
+  // Right restrooms beside right 4-story wing & canteen
+  createStudentRestrooms('restrooms', 45.2, -10.8);
+  // Left restrooms beside left 4-story wing (ห้องน้ำข้างอาคาร 4 ชั้น ฝั่งซ้าย)
+  createStudentRestrooms('restrooms-left', -57.6, -13.6);
 
   // =========================================================================
   // 8. SIX-STORY BUILDING NEXT TO LEFT CANTEEN + RIGHT-SIDE ELEVATOR SHAFT
@@ -2153,21 +2523,16 @@ export function buildCampusScene(
 
   bldg6F.add(elevGroup);
 
-  const b6Light = new THREE.PointLight(0xffd27d, 0, 28, 1.7);
-  b6Light.position.set(0, 8, -b6D / 2 - 3.5);
-  bldg6F.add(b6Light);
-  nightRig.buildingGlowLights.push(b6Light);
-
   addShadow(bldg6F);
   tagLandmark(bldg6F, 'building-6f');
   clickableTargets.push(bldg6F);
   root.add(bldg6F);
 
   // =========================================================================
-  // 9. OUTDOOR BASKETBALL COURT NEXT TO LEFT CANTEEN (เลื่อนสนามบาสมาติดโรงอาหาร)
+  // 9. OUTDOOR BASKETBALL COURT BESIDE LEFT CANTEEN (ย้ายสนามบาสมาอยู่ข้างโรงอาหาร)
   // =========================================================================
   const courtGroup = new THREE.Group();
-  courtGroup.position.set(-36.5, 0, 11.4);
+  courtGroup.position.set(-47.36, 0, 24.6);
 
   const courtMat = regMat(
     new THREE.MeshStandardMaterial({
@@ -2176,9 +2541,9 @@ export function buildCampusScene(
       metalness: 0.04,
     })
   );
-  const courtSlab = new THREE.Mesh(regGeo(new THREE.BoxGeometry(12.6, 0.16, 16.0)), materials.concreteSlab);
+  const courtSlab = new THREE.Mesh(regGeo(new THREE.BoxGeometry(7.6, 0.16, 15.6)), materials.concreteSlab);
   courtSlab.position.y = 0.08;
-  const courtSurface = new THREE.Mesh(regGeo(new THREE.PlaneGeometry(12.0, 15.4)), courtMat);
+  const courtSurface = new THREE.Mesh(regGeo(new THREE.PlaneGeometry(7.1, 15.0)), courtMat);
   courtSurface.rotation.x = -Math.PI / 2;
   courtSurface.position.y = 0.18;
   courtSurface.receiveShadow = true;
@@ -2187,61 +2552,174 @@ export function buildCampusScene(
   const buildHoop = (zPos: number, faceDir: 1 | -1) => {
     const hg = new THREE.Group();
     hg.position.set(0, 0.16, zPos);
-    const poleH = new THREE.Mesh(regGeo(new THREE.CylinderGeometry(0.11, 0.13, 3.4, 8)), materials.darkSteel);
-    poleH.position.y = 1.7;
-    const arm = new THREE.Mesh(regGeo(new THREE.BoxGeometry(0.14, 0.14, 1.1)), materials.darkSteel);
-    arm.position.set(0, 3.2, faceDir * 0.5);
+    const poleH = new THREE.Mesh(regGeo(new THREE.CylinderGeometry(0.1, 0.12, 3.3, 8)), materials.darkSteel);
+    poleH.position.y = 1.65;
+    const arm = new THREE.Mesh(regGeo(new THREE.BoxGeometry(0.13, 0.13, 1.05)), materials.darkSteel);
+    arm.position.set(0, 3.1, faceDir * 0.48);
     const backboard = new THREE.Mesh(
-      regGeo(new THREE.BoxGeometry(1.8, 1.15, 0.08)),
+      regGeo(new THREE.BoxGeometry(1.75, 1.1, 0.08)),
       materials.backboardGlass
     );
-    backboard.position.set(0, 3.3, faceDir * 1.05);
-    const rim = new THREE.Mesh(regGeo(new THREE.TorusGeometry(0.28, 0.04, 8, 16)), materials.hoopOrange);
+    backboard.position.set(0, 3.2, faceDir * 1.0);
+    const rim = new THREE.Mesh(regGeo(new THREE.TorusGeometry(0.26, 0.04, 8, 16)), materials.hoopOrange);
     rim.rotation.x = Math.PI / 2;
-    rim.position.set(0, 2.95, faceDir * 1.38);
+    rim.position.set(0, 2.86, faceDir * 1.32);
     const net = new THREE.Mesh(
-      regGeo(new THREE.CylinderGeometry(0.26, 0.16, 0.42, 10, 1, true)),
+      regGeo(new THREE.CylinderGeometry(0.24, 0.15, 0.4, 10, 1, true)),
       materials.whiteTrim
     );
-    net.position.set(0, 2.74, faceDir * 1.38);
+    net.position.set(0, 2.66, faceDir * 1.32);
     hg.add(poleH, arm, backboard, rim, net);
     return hg;
   };
-  courtGroup.add(buildHoop(-7.0, 1), buildHoop(7.0, -1));
+  courtGroup.add(buildHoop(-6.75, 1), buildHoop(6.75, -1));
 
-  const flPoleGeo = regGeo(new THREE.CylinderGeometry(0.08, 0.12, 6.8, 8));
-  const flHeadGeo = regGeo(new THREE.BoxGeometry(0.85, 0.35, 0.4));
+  const flPoleGeo = regGeo(new THREE.CylinderGeometry(0.075, 0.11, 6.4, 8));
+  const flHeadGeo = regGeo(new THREE.BoxGeometry(0.75, 0.3, 0.35));
   [
-    [-6.2, -5.8],
-    [6.2, -5.8],
-    [-6.2, 5.8],
-    [6.2, 5.8],
+    [-3.65, -5.4],
+    [3.65, -5.4],
+    [-3.65, 5.4],
+    [3.65, 5.4],
   ].forEach(([fx, fz], idx) => {
     const poleF = new THREE.Mesh(flPoleGeo, materials.darkSteel);
-    poleF.position.set(fx, 3.4, fz);
+    poleF.position.set(fx, 3.2, fz);
     const headF = new THREE.Mesh(flHeadGeo, materials.floodlightGlow);
-    headF.position.set(fx > 0 ? fx - 0.25 : fx + 0.25, 6.8, fz);
+    headF.position.set(fx > 0 ? fx - 0.22 : fx + 0.22, 6.4, fz);
     headF.lookAt(0, 1, fz);
     courtGroup.add(poleF, headF);
-
-    if (idx % 2 === 0) {
-      const cLight = new THREE.PointLight(0xfff4d4, 0, 26, 1.6);
-      cLight.position.set(0, 6.4, fz * 0.55);
-      courtGroup.add(cLight);
-      nightRig.courtLights.push(cLight);
-    }
   });
+  const courtMainLight = new THREE.PointLight(0xfff4d4, 0, 34, 1.5);
+  courtMainLight.position.set(0, 6.2, 0);
+  courtGroup.add(courtMainLight);
+  nightRig.courtLights.push(courtMainLight);
 
-  [-2.8, 2.8].forEach((bz) => {
-    const bench = new THREE.Mesh(regGeo(new THREE.BoxGeometry(0.65, 0.45, 3.0)), materials.benchOrange);
-    bench.position.set(6.75, 0.3, bz);
-    courtGroup.add(bench);
-  });
+  // Player bench at the open North end facing the court
+  const courtBenchN = new THREE.Mesh(regGeo(new THREE.BoxGeometry(3.2, 0.45, 0.62)), materials.benchOrange);
+  courtBenchN.position.set(0, 0.3, -8.25);
+  courtGroup.add(courtBenchN);
 
   addShadow(courtGroup);
   tagLandmark(courtGroup, 'basketball-court');
   clickableTargets.push(courtGroup);
   root.add(courtGroup);
+
+  // =========================================================================
+  // 9B. TWO EVENT TENTS REPLACING THE FORMER BASKETBALL COURT
+  // (เพิ่มเต้นท์ 2 หลังแทนที่สนามบาสเกตบอลเดิม)
+  // =========================================================================
+  const tentsGroup = new THREE.Group();
+  tentsGroup.position.set(-36.5, 0, 15.2);
+  addContactShadow(tentsGroup, 14.4, 7.2, 0.03);
+
+  const tentPad = new THREE.Mesh(
+    regGeo(new THREE.BoxGeometry(13.8, 0.14, 6.8)),
+    materials.concreteSlab
+  );
+  tentPad.position.y = 0.07;
+  tentPad.receiveShadow = true;
+  tentsGroup.add(tentPad);
+
+  const canvasBlueMat = regMat(
+    new THREE.MeshStandardMaterial({
+      color: 0x1d4ed8,
+      roughness: 0.72,
+      metalness: 0.04,
+    })
+  );
+
+  // Rotate the connected tent row crosswise (east-west along X)
+  const tentsRow = new THREE.Group();
+  tentsRow.rotation.y = Math.PI / 2;
+  tentsGroup.add(tentsRow);
+
+  const buildEventTent = (tz: number, valanceMat: THREE.Material, isWest: boolean) => {
+    const tg = new THREE.Group();
+    tg.position.set(0, 0.14, tz);
+    const tW = 4.6;
+    const tD = 6.6;
+    const eaveY = 2.45;
+
+    // Arched blue canvas roof running end-to-end so both tents join seamlessly
+    const canopy = new THREE.Mesh(
+      regGeo(createExtrudedArchRoof(tW + 0.44, tD + 0.08, 1.15, 0.12)),
+      canvasBlueMat
+    );
+    canopy.position.y = eaveY;
+    tg.add(canopy);
+
+    // Colored valance skirt along the long sides & outer gable end (joined end stays open)
+    const valSideGeo = regGeo(new THREE.BoxGeometry(0.11, 0.32, tD + 0.12));
+    const valEndGeo = regGeo(new THREE.BoxGeometry(tW + 0.48, 0.32, 0.11));
+    [-tW / 2 - 0.18, tW / 2 + 0.18].forEach((vx) => {
+      const v = new THREE.Mesh(valSideGeo, valanceMat);
+      v.position.set(vx, eaveY - 0.08, 0);
+      tg.add(v);
+    });
+    const outerZ = isWest ? -tD / 2 - 0.02 : tD / 2 + 0.02;
+    const vEnd = new THREE.Mesh(valEndGeo, valanceMat);
+    vEnd.position.set(0, eaveY - 0.08, outerZ);
+    tg.add(vEnd);
+
+    // Steel corner & mid legs + horizontal tie bars
+    const legGeoT = regGeo(new THREE.CylinderGeometry(0.055, 0.06, eaveY, 6));
+    const zCols = [-tD / 2 + 0.12, 0, tD / 2 - 0.12];
+    zCols.forEach((lz) => {
+      [-tW / 2 + 0.1, tW / 2 - 0.1].forEach((lx) => {
+        const leg = new THREE.Mesh(legGeoT, materials.silverMetal);
+        leg.position.set(lx, eaveY / 2, lz);
+        tg.add(leg);
+      });
+      const tie = new THREE.Mesh(regGeo(new THREE.BoxGeometry(tW - 0.1, 0.065, 0.065)), materials.silverMetal);
+      tie.position.set(0, eaveY - 0.16, lz);
+      tg.add(tie);
+    });
+
+    // Compact rows of folding benches inside each joined tent
+    const tBenchGeo = regGeo(new THREE.BoxGeometry(0.5, 0.1, 2.3));
+    const tBenchLegGeo = regGeo(new THREE.BoxGeometry(0.38, 0.4, 0.1));
+    [-1.25, 1.25].forEach((bx) => {
+      [-1.5, 1.5].forEach((bz) => {
+        const seat = new THREE.Mesh(tBenchGeo, materials.benchBlue);
+        seat.position.set(bx, 0.46, bz);
+        [-0.85, 0.85].forEach((lz) => {
+          const bl = new THREE.Mesh(tBenchLegGeo, materials.darkSteel);
+          bl.position.set(bx, 0.2, bz + lz);
+          tg.add(bl);
+        });
+        tg.add(seat);
+      });
+    });
+
+    // Soft hanging night bulb inside the tent
+    const tBulb = new THREE.Mesh(regGeo(new THREE.SphereGeometry(0.16, 8, 8)), materials.lampBulbGlow);
+    tBulb.position.set(0, eaveY + 0.38, 0);
+    tg.add(tBulb);
+
+    tentsRow.add(tg);
+  };
+
+  buildEventTent(-3.32, materials.roofRoyalBlue, true);
+  buildEventTent(3.32, materials.roofRoyalBlue, false);
+
+  // Single shared warm PointLight illuminating both connected tents
+  const tLight = new THREE.PointLight(0xfff0c2, 0, 26, 1.55);
+  tLight.position.set(0, 2.75, 0);
+  tentsRow.add(tLight);
+  nightRig.canteenLights.push(tLight);
+
+  // Subtle steel gutter seam ring highlighting where the 2 tents connect at center
+  const tentSeam = new THREE.Mesh(
+    regGeo(createExtrudedArchRoof(5.12, 0.22, 1.2, 0.16)),
+    materials.silverMetal
+  );
+  tentSeam.position.set(0, 0.14 + 2.45, 0);
+  tentsRow.add(tentSeam);
+
+  addShadow(tentsGroup);
+  tagLandmark(tentsGroup, 'school-tents');
+  clickableTargets.push(tentsGroup);
+  root.add(tentsGroup);
 
   // =========================================================================
   // 10. PHYSICAL EDUCATION BUILDING (ขยับไปชิดห้องน้ำ PTT และสนามเปตอง)
@@ -2388,11 +2866,6 @@ export function buildCampusScene(
     pttGroup.add(box, bush);
   });
 
-  const pttLight = new THREE.PointLight(0xe0f2fe, 0, 18, 1.6);
-  pttLight.position.set(0, 3.2, pttD / 2 + 1.8);
-  pttGroup.add(pttLight);
-  nightRig.canteenLights.push(pttLight);
-
   addShadow(pttGroup);
   tagLandmark(pttGroup, 'ptt-restrooms');
   clickableTargets.push(pttGroup);
@@ -2483,15 +2956,127 @@ export function buildCampusScene(
     head.lookAt(0, 0.5, fz);
     petanqueGroup.add(pole, head);
   });
-  const pqLight = new THREE.PointLight(0xfff4d4, 0, 18, 1.6);
-  pqLight.position.set(0, 4.6, 0);
-  petanqueGroup.add(pqLight);
-  nightRig.courtLights.push(pqLight);
 
   addShadow(petanqueGroup);
   tagLandmark(petanqueGroup, 'petanque-court');
   clickableTargets.push(petanqueGroup);
   root.add(petanqueGroup);
+
+  // =========================================================================
+  // 10D. PING-PONG PLAZA (5 TABLES) & SHADE TREES IN FRONT OF LEFT 4F BUILDING
+  // (ขยับโต๊ะปิงปอง 5 โต๊ะและต้นไม้ข้ามถนนมาอยู่หน้าตึก 4 ชั้นฝั่งซ้าย เลยทางเข้าตึกด้านซ้าย)
+  // =========================================================================
+  const pingPongGroup = new THREE.Group();
+  pingPongGroup.position.set(-44.1, 0, -8.12);
+
+  const ppPad = new THREE.Mesh(
+    regGeo(new THREE.BoxGeometry(14.2, 0.14, 2.2)),
+    materials.sidewalkTile
+  );
+  ppPad.position.set(0, 0.07, 0);
+  ppPad.receiveShadow = true;
+  pingPongGroup.add(ppPad);
+
+  const ppTopMat = regMat(
+    new THREE.MeshStandardMaterial({
+      color: 0x1d4ed8,
+      roughness: 0.42,
+      metalness: 0.06,
+    })
+  );
+  const ppPaddleMat = regMat(
+    new THREE.MeshStandardMaterial({
+      color: 0xdc2626,
+      roughness: 0.5,
+      metalness: 0.04,
+    })
+  );
+  const ppTableW = 2.0;
+  const ppTableD = 1.18;
+  const ppTopGeo = regGeo(new THREE.BoxGeometry(ppTableW, 0.08, ppTableD));
+  const ppBorderNSGeo = regGeo(new THREE.BoxGeometry(ppTableW + 0.01, 0.012, 0.045));
+  const ppBorderEWGeo = regGeo(new THREE.BoxGeometry(0.045, 0.012, ppTableD + 0.01));
+  const ppCenterLineGeo = regGeo(new THREE.BoxGeometry(ppTableW, 0.012, 0.03));
+  const ppNetGeo = regGeo(new THREE.BoxGeometry(0.04, 0.16, ppTableD + 0.14));
+  const ppClampGeo = regGeo(new THREE.BoxGeometry(0.065, 0.18, 0.065));
+  const ppLegGeo = regGeo(new THREE.CylinderGeometry(0.032, 0.038, 0.68, 6));
+  const ppFrameGeo = regGeo(new THREE.BoxGeometry(ppTableW - 0.4, 0.05, ppTableD - 0.28));
+  const ppPaddleGeo = regGeo(new THREE.CylinderGeometry(0.08, 0.08, 0.02, 10));
+  const ppBallGeo = regGeo(new THREE.SphereGeometry(0.036, 8, 8));
+
+  const ppOffsets = [-5.4, -2.7, 0, 2.7, 5.4];
+  ppOffsets.forEach((px, idx) => {
+    const tbl = new THREE.Group();
+    tbl.position.set(px, 0.14, 0);
+    tbl.rotation.y = Math.PI / 2; // Orient crosswise perpendicular to the building front
+
+    const top = new THREE.Mesh(ppTopGeo, ppTopMat);
+    top.position.y = 0.74;
+    const frame = new THREE.Mesh(ppFrameGeo, materials.darkSteel);
+    frame.position.y = 0.68;
+    const bN = new THREE.Mesh(ppBorderNSGeo, materials.whiteTrim);
+    bN.position.set(0, 0.785, -ppTableD / 2 + 0.022);
+    const bS = new THREE.Mesh(ppBorderNSGeo, materials.whiteTrim);
+    bS.position.set(0, 0.785, ppTableD / 2 - 0.022);
+    const bW = new THREE.Mesh(ppBorderEWGeo, materials.whiteTrim);
+    bW.position.set(-ppTableW / 2 + 0.022, 0.785, 0);
+    const bE = new THREE.Mesh(ppBorderEWGeo, materials.whiteTrim);
+    bE.position.set(ppTableW / 2 - 0.022, 0.785, 0);
+    const cLine = new THREE.Mesh(ppCenterLineGeo, materials.whiteTrim);
+    cLine.position.set(0, 0.785, 0);
+    const net = new THREE.Mesh(ppNetGeo, materials.whiteTrim);
+    net.position.set(0, 0.86, 0);
+    const clampN = new THREE.Mesh(ppClampGeo, materials.darkSteel);
+    clampN.position.set(0, 0.84, -ppTableD / 2 - 0.04);
+    const clampS = new THREE.Mesh(ppClampGeo, materials.darkSteel);
+    clampS.position.set(0, 0.84, ppTableD / 2 + 0.04);
+
+    tbl.add(top, frame, bN, bS, bW, bE, cLine, net, clampN, clampS);
+
+    [
+      [-ppTableW / 2 + 0.24, -ppTableD / 2 + 0.16],
+      [ppTableW / 2 - 0.24, -ppTableD / 2 + 0.16],
+      [-ppTableW / 2 + 0.24, ppTableD / 2 - 0.16],
+      [ppTableW / 2 - 0.24, ppTableD / 2 - 0.16],
+    ].forEach(([lx, lz]) => {
+      const leg = new THREE.Mesh(ppLegGeo, materials.darkSteel);
+      leg.position.set(lx, 0.34, lz);
+      tbl.add(leg);
+    });
+
+    // Small paddle & ping-pong ball details on alternating tables
+    const paddle = new THREE.Mesh(ppPaddleGeo, ppPaddleMat);
+    paddle.position.set(idx % 2 === 0 ? -0.62 : 0.62, 0.795, idx % 2 === 0 ? 0.24 : -0.22);
+    const ball = new THREE.Mesh(ppBallGeo, materials.whiteTrim);
+    ball.position.set(idx % 2 === 0 ? 0.44 : -0.44, 0.815, 0.06);
+    tbl.add(paddle, ball);
+
+    pingPongGroup.add(tbl);
+  });
+
+  // Low planter curbs for the shade trees along the front facade of the left 4F building
+  const planterRimGeo = regGeo(new THREE.BoxGeometry(1.12, 0.22, 1.12));
+  const planterSoilGeo = regGeo(new THREE.BoxGeometry(0.9, 0.14, 0.9));
+  // Local coordinates relative to (-44.1, -8.12):
+  const ppTreeLocalSpots: [number, number][] = [
+    [-8.0, 0.27],   // world (-52.1, -7.85) — left end beside ping-pong tables
+    [-8.2, -3.28],  // world (-52.3, -11.4) — beside west wall of left 4F wing
+    [11.9, 0.27],   // world (-32.2, -7.85) — right side of entrance
+    [16.6, 0.27],   // world (-27.5, -7.85)
+    [21.3, 0.27],   // world (-22.8, -7.85)
+  ];
+  ppTreeLocalSpots.forEach(([tx, tz]) => {
+    const rim = new THREE.Mesh(planterRimGeo, materials.whiteTrim);
+    rim.position.set(tx, 0.11, tz);
+    const turf = new THREE.Mesh(planterSoilGeo, materials.lawnGrass);
+    turf.position.set(tx, 0.18, tz);
+    pingPongGroup.add(rim, turf);
+  });
+
+  addShadow(pingPongGroup);
+  tagLandmark(pingPongGroup, 'wing-4f-left');
+  clickableTargets.push(pingPongGroup);
+  root.add(pingPongGroup);
 
   // =========================================================================
   // 11. INSTANCED PERIMETER TREES (ต้นไม้รอบรั้ว)
@@ -2528,12 +3113,18 @@ export function buildCampusScene(
   // Decorative interior trees
   treePositions.push(
     [-9.8, 13],
-    [-9.8, -9],
+    [-11.2, -1.6],
     [41.5, -24],
     [35.8, 29.0],
     [29.5, 29.5],
-    [-64.5, -14.0],
-    [-64.5, -2.0]
+    [-65.8, -15.2],
+    [-64.5, -2.0],
+    // Shade trees across the road directly in front of the left 4-story building
+    [-52.1, -7.85],
+    [-52.3, -11.4],
+    [-32.2, -7.85],
+    [-27.5, -7.85],
+    [-22.8, -7.85]
   );
 
   const treeCount = treePositions.length;
@@ -2593,27 +3184,27 @@ export function buildCampusScene(
   // 12. STREET LAMPS & CAMPUS PATHWAY LIGHTS
   // =========================================================================
   const lampPositions: [number, number, boolean][] = [
-    [-60, 34.8, true],
-    [-42, 34.8, true],
+    [-60, 34.8, false],
+    [-42, 34.8, false],
     [-26, 34.8, true],
-    [-10, 34.8, true],
+    [-10, 34.8, false],
     [10, 34.8, true],
-    [26, 34.8, true],
-    [42, 34.8, true],
-    [-49.5, 19, true],
+    [26, 34.8, false],
+    [42, 34.8, false],
+    [-47.6, 13.5, true],
     [-57.6, -4, false],
-    [-9.5, 19, true],
+    [-9.5, 19, false],
     [-9.5, 6, false],
-    [-9.5, -5.5, true],
-    [9.4, 20, true],
+    [-9.5, -2.15, false],
+    [9.4, 20, false],
     [9.4, 8, false],
-    [9.4, -5.5, true],
-    [40.4, 22, true],
-    [40.4, 1.5, true],
-    [-25, -5.5, true],
-    [8.2, -26.5, true],
-    [-18.8, -38.5, true],
-    [11.7, -45.0, true],
+    [9.4, -2.15, false],
+    [40.4, 22, false],
+    [40.4, 1.5, false],
+    [-25, -2.15, false],
+    [8.2, -26.5, false],
+    [-18.8, -38.5, false],
+    [11.7, -45.0, false],
   ];
 
   const lampPostGeo = regGeo(new THREE.CylinderGeometry(0.08, 0.12, 4.4, 7));

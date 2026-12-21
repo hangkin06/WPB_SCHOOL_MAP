@@ -166,24 +166,36 @@ export const SchoolMapCanvas: React.FC<SchoolMapCanvasProps> = ({
     controls.addEventListener('start', onControlsStart);
 
     // Build Procedural Textures, Materials, Campus Geometry, and Day/Night Rig
-    const maxAnisotropy = renderer.capabilities.getMaxAnisotropy();
-    const textures = createProceduralTextures(maxAnisotropy);
-    const materials = createCampusMaterials(isSoftwareGl);
-    const campus = buildCampusScene(materials, textures, isSoftwareGl);
-    scene.add(campus.root);
+    let textures: ReturnType<typeof createProceduralTextures>;
+    let materials: ReturnType<typeof createCampusMaterials>;
+    let campus: ReturnType<typeof buildCampusScene>;
+    let dayNight: ReturnType<typeof createDayNightSystem>;
+    try {
+      const maxAnisotropy = renderer.capabilities.getMaxAnisotropy();
+      textures = createProceduralTextures(maxAnisotropy);
+      materials = createCampusMaterials(isSoftwareGl);
+      campus = buildCampusScene(materials, textures, isSoftwareGl);
+      scene.add(campus.root);
 
-    const dayNight = createDayNightSystem(
-      scene,
-      materials,
-      campus.nightRig,
-      campus.starsPoints,
-      campus.cloudsGroup,
-      isSoftwareGl
-    );
-    dayNight.update(timeRef.current);
-
-    if (!isSoftwareGl) {
-      renderer.compile(scene, camera);
+      dayNight = createDayNightSystem(
+        scene,
+        materials,
+        campus.nightRig,
+        campus.starsPoints,
+        campus.cloudsGroup,
+        isSoftwareGl
+      );
+      dayNight.update(timeRef.current);
+    } catch (err) {
+      console.error('3D scene initialization failed:', err);
+      controls.dispose();
+      envTex.dispose();
+      renderer.dispose();
+      if (canvas.parentNode === container) {
+        container.removeChild(canvas);
+      }
+      setWebglError('ไม่สามารถสร้างฉาก 3 มิติได้ กรุณารีเฟรชหน้าเว็บใหม่อีกครั้ง');
+      return;
     }
 
     // Raycasting for direct 3D building clicks (with drag guard)

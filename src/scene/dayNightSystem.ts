@@ -161,26 +161,34 @@ export function createDayNightSystem(
     materials.signBoardGlow.emissiveIntensity = lightOn * 0.55;
 
     // PointLights for street lamps, dome, canteens, boxing ring, basketball court, and building warmth
+    const pointLightsVisible = lightOn > 0.01;
     for (let i = 0; i < nightRig.streetLights.length; i++) {
-      nightRig.streetLights[i].intensity = lightOn * 16;
+      nightRig.streetLights[i].visible = pointLightsVisible;
+      nightRig.streetLights[i].intensity = lightOn * 28;
     }
     for (let i = 0; i < nightRig.domeLights.length; i++) {
-      nightRig.domeLights[i].intensity = lightOn * 32;
+      nightRig.domeLights[i].visible = pointLightsVisible;
+      nightRig.domeLights[i].intensity = lightOn * 42;
     }
     for (let i = 0; i < nightRig.canteenLights.length; i++) {
-      nightRig.canteenLights[i].intensity = lightOn * 22;
+      nightRig.canteenLights[i].visible = pointLightsVisible;
+      nightRig.canteenLights[i].intensity = lightOn * 30;
     }
     if (nightRig.boxingLight) {
+      nightRig.boxingLight.visible = pointLightsVisible;
       nightRig.boxingLight.intensity = lightOn * 24;
     }
     for (let i = 0; i < nightRig.courtLights.length; i++) {
-      nightRig.courtLights[i].intensity = lightOn * 28;
+      nightRig.courtLights[i].visible = pointLightsVisible;
+      nightRig.courtLights[i].intensity = lightOn * 36;
     }
     for (let i = 0; i < nightRig.buildingGlowLights.length; i++) {
-      nightRig.buildingGlowLights[i].intensity = lightOn * 18;
+      nightRig.buildingGlowLights[i].visible = pointLightsVisible;
+      nightRig.buildingGlowLights[i].intensity = lightOn * 26;
     }
     for (let i = 0; i < nightRig.stageLights.length; i++) {
-      nightRig.stageLights[i].intensity = lightOn * 22;
+      nightRig.stageLights[i].visible = pointLightsVisible;
+      nightRig.stageLights[i].intensity = lightOn * 30;
     }
     if (nightRig.ledMat) {
       nightRig.ledMat.emissiveIntensity = 0.72 + lightOn * 0.95;
